@@ -1,5 +1,6 @@
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
+#include <Geode/binding/GJKeybindManager.hpp>
 #include <Geode/binding/GameManager.hpp>
 #include <Geode/binding/GJDropDownLayer.hpp>
 #include <Geode/binding/PlayLayer.hpp>
@@ -107,10 +108,6 @@ struct $modify(PauseLayer) {
 };
 
 struct $modify(UILayer) {
-    static void onModify(auto& self) {
-        (void)self.setHookPriority("UILayer::handleKeypress", Priority::Late);
-    }
-
     static inline int platformButton() {
         return 1;
     }
@@ -165,13 +162,28 @@ struct $modify(UILayer) {
 
         dispatcher->updateModifierKeys(shift, ctrl, alt, cmd);
 
-        allowKeyDownThrough = true;
-        if (down) {
-            this->keyDown(key, timestamp);
-        } else {
-            this->keyUp(key, timestamp);
+        // GD 2.209 turns keys into keybind actions before they reach the
+        // delegate, so a raw keyDown is not enough anymore: look up the
+        // actions for the vanilla key and dispatch those instead
+        bool handled = false;
+        if (auto manager = GJKeybindManager::sharedState()) {
+            for (int action : manager->actionsForKey(key, ctrl, alt, shift)) {
+                if (this->handleAction(action, down, timestamp)) {
+                    handled = true;
+                    break;
+                }
+            }
         }
-        allowKeyDownThrough = false;
+
+        // keys that are not part of the keybind system still go through the
+        // old path
+        if (!handled) {
+            if (down) {
+                this->keyDown(key, timestamp);
+            } else {
+                this->keyUp(key, timestamp);
+            }
+        }
 
         dispatcher->updateModifierKeys(oShift, oCtrl, oAlt, oCmd);
 
@@ -225,7 +237,7 @@ struct $modify(UILayer) {
 
             // do not do anything in the editor
             if (!PlayLayer::get()) return;
-            
+
             this->defineKeybind("place-checkpoint", [this](bool down, bool repeat, double timestamp) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
@@ -327,11 +339,4 @@ struct $modify(UILayer) {
         );
     }
 
-    static inline bool allowKeyDownThrough = false;
-    void handleKeypress(cocos2d::enumKeyCodes key, bool down, double timestamp) {
-        if (key == enumKeyCodes::KEY_Escape || allowKeyDownThrough) {
-            UILayer::handleKeypress(key, down, timestamp);
-            allowKeyDownThrough = false;
-        }
-    }
 };
