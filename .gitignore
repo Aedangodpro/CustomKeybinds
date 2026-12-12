@@ -56,3 +56,6 @@
 build-*/
 
 .idea/
+
+# Local prebuilt packages
+dist/

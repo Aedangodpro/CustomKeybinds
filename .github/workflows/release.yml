@@ -3,6 +3,8 @@ name: Release Geode Mod
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "freebuff/c1a434bb982ef918cf3929a5"
     tags:
       - "v*"
 
@@ -62,9 +64,23 @@ jobs:
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
 
+      - name: Point the tag at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.mod.outputs.version }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
+              -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" > /dev/null
+          fi
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.mod.outputs.version }}
+          target_commitish: ${{ github.sha }}
           name: Custom Keybinds ${{ steps.mod.outputs.version }} (GD ${{ steps.mod.outputs.gd }})
           body: |
             Prebuilt Custom Keybinds for Geometry Dash ${{ steps.mod.outputs.gd }}.
