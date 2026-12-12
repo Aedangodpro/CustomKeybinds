@@ -3,8 +3,6 @@ name: Release Geode Mod
 on:
   workflow_dispatch:
   push:
-    branches:
-      - "freebuff/c1a434bb982ef918cf3929a5"
     tags:
       - "v*"
 
@@ -53,15 +51,23 @@ jobs:
     needs: ['build']
 
     steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the mod version
+        id: mod
+        run: |
+          echo "version=$(jq -r .version mod.json)" >> "$GITHUB_OUTPUT"
+          echo "gd=$(jq -r .gd.win mod.json)" >> "$GITHUB_OUTPUT"
+
       - uses: geode-sdk/build-geode-mod/combine@main
         id: build
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3.0
-          name: Custom Keybinds v2.3.0 (GD 2.2091)
+          tag_name: ${{ steps.mod.outputs.version }}
+          name: Custom Keybinds ${{ steps.mod.outputs.version }} (GD ${{ steps.mod.outputs.gd }})
           body: |
-            Prebuilt Custom Keybinds for Geometry Dash 2.2091 and Geode v6.1.0.
+            Prebuilt Custom Keybinds for Geometry Dash ${{ steps.mod.outputs.gd }}.
 
             One `.geode` file for Windows, macOS, iOS, Android32 and Android64.
             Install it with the Geode launcher.
