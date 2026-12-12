@@ -1,3 +1,10 @@
+## v2.3.1
+- Fix the keybinds not working on Geometry Dash 2.2091
+  - Key presses now run the game's own actions (`UILayer::handleAction` and `EditorUI::handleAction`) instead of replaying raw key events, which 2.2091 ignores
+  - Gameplay binds no longer depend on the vanilla key being bound to the same action
+  - Editor binds no longer depend on the EditorUI being the last keyboard delegate, which blocked every bind on 2.2091
+- Remove the key filter on the pause menus so their other keys work again
+
 ## v2.3.0
 - Update for Geometry Dash 2.2091 and Geode v6.1.0
 - Keybinds are now replayed through GD 2.209's keybind actions instead of raw key events

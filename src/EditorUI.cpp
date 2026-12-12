@@ -1,16 +1,14 @@
-#include <Geode/binding/GJKeybindManager.hpp>
+#include <Geode/binding/FLAlertLayer.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/EditorPauseLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 
+#include "Actions.hpp"
+
 using namespace geode::prelude;
 
 struct $modify(EditorPauseLayer) {
-    static void onModify(auto& self) {
-        (void)self.setHookPriority("EditorPauseLayer::keyDown", Priority::Late);
-    }
-
     void customSetup() {
         EditorPauseLayer::customSetup();
 
@@ -20,6 +18,7 @@ struct $modify(EditorPauseLayer) {
                 // fix for spacebar crash on mac (robtop use after free)
                 auto ref = Ref(this);
                 if (!repeat && down) {
+                    ck::logBind("unpause-level");
                     this->onResume(nullptr);
                     return ListenerResult::Stop;
                 }
@@ -27,39 +26,14 @@ struct $modify(EditorPauseLayer) {
             }
         );
     }
-
-    void keyDown(enumKeyCodes key, double timestamp) {
-        if (key == enumKeyCodes::KEY_Escape) {
-            EditorPauseLayer::keyDown(key, timestamp);
-        }
-    }
 };
 
 struct $modify(EditorUI) {
-    static inline int platformButton() {
-        return 1;
-    }
-
     bool init(LevelEditorLayer* lel) {
         if (!EditorUI::init(lel))
             return false;
 
         Loader::get()->queueInMainThread([this, lel] {
-            // handled in uilayer now
-            /*this->defineKeybind("jump-p1", [lel](bool down, bool repeat, double timestamp) {
-                if (!repeat && lel->m_playbackMode == PlaybackMode::Playing) {
-                    lel->queueButton(platformButton(), down, false, timestamp);
-                    return ListenerResult::Stop;
-                }
-                return ListenerResult::Propagate;
-            });
-            this->defineKeybind("jump-p2", [lel](bool down, bool repeat, double timestamp) {
-                if (!repeat && lel->m_playbackMode == PlaybackMode::Playing) {
-                    lel->queueButton(platformButton(), down, true, timestamp);
-                    return ListenerResult::Stop;
-                }
-                return ListenerResult::Propagate;
-            });*/
             this->defineKeybind("move-left-p1", [lel](bool down, bool repeat, double timestamp) {
                 if (!repeat && lel->m_playbackMode == PlaybackMode::Playing) {
                     lel->queueButton(static_cast<int>(PlayerButton::Left), down, false, timestamp);
@@ -88,70 +62,34 @@ struct $modify(EditorUI) {
                 }
                 return ListenerResult::Propagate;
             });
-            this->defineKeybind("build-mode", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_One, timestamp);
-            });
-            this->defineKeybind("edit-mode", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_Two, timestamp);
-            });
-            this->defineKeybind("delete-mode", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_Three, timestamp);
-            });
-            this->defineKeybind("rotate-ccw", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Q, timestamp);
-            });
-            this->defineKeybind("rotate-cw", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_E, timestamp);
-            });
-            this->defineKeybind("flip-x", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Q, timestamp, KeyboardModifier::Alt);
-            });
-            this->defineKeybind("flip-y", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_E, timestamp, KeyboardModifier::Alt);
-            });
-            this->defineKeybind("delete", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_Delete, timestamp);
-            });
-            this->defineKeybind("undo", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Z, timestamp, KeyboardModifier::Control);
-            });
-            this->defineKeybind("redo", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Z, timestamp, KeyboardModifier::Control | KeyboardModifier::Shift);
-            });
-            this->defineKeybind("deselect-all", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_D, timestamp, KeyboardModifier::Alt);
-            });
-            this->defineKeybind("copy", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_C, timestamp, KeyboardModifier::Control);
-            });
-            this->defineKeybind("paste", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_V, timestamp, KeyboardModifier::Control);
-            });
-            this->defineKeybind("copy-paste", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_D, timestamp, KeyboardModifier::Control);
-            });
-            this->defineKeybind("toggle-rotate", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_R, timestamp);
-            });
-            this->defineKeybind("toggle-transform", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_T, timestamp, KeyboardModifier::Control);
-            });
-            this->defineKeybind("toggle-free-move", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F, timestamp);
-            });
-            this->defineKeybind("toggle-swipe", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_T, timestamp);
-            });
-            this->defineKeybind("toggle-snap", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_G, timestamp);
-            });
-            this->defineKeybind("playtest", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_Enter, timestamp);
-            });
+            this->defineEditorAction("build-mode", ck::CreateMode);
+            this->defineEditorAction("edit-mode", ck::EditMode);
+            this->defineEditorAction("delete-mode", ck::DeleteMode);
+            this->defineEditorAction("rotate-ccw", ck::RotateCCW);
+            this->defineEditorAction("rotate-cw", ck::RotateCW);
+            this->defineEditorAction("flip-x", ck::FlipX);
+            this->defineEditorAction("flip-y", ck::FlipY);
+            this->defineEditorAction("delete", ck::DeleteSelected);
+            this->defineEditorAction("undo", ck::Undo);
+            this->defineEditorAction("redo", ck::Redo);
+            this->defineEditorAction("deselect-all", ck::DeselectAll);
+            this->defineEditorAction("copy", ck::Copy);
+            this->defineEditorAction("paste", ck::Paste);
+            this->defineEditorAction("copy-paste", ck::Duplicate);
+            this->defineEditorAction("toggle-rotate", ck::Rotate);
+            this->defineEditorAction("toggle-transform", ck::Transform);
+            this->defineEditorAction("toggle-free-move", ck::FreeMove);
+            this->defineEditorAction("toggle-swipe", ck::Swipe);
+            this->defineEditorAction("toggle-snap", ck::Snap);
+            this->defineEditorAction("playtest", ck::Playtest);
             this->defineKeybind("playback-music", [this](double timestamp) {
-                // RobTop broke this in 2.2, which makes it trigger the playtest keybind
-                // this->passThroughKeyDown(KEY_Enter, KeyboardModifier::Control);
-                EditorUI::onPlayback(nullptr);
+                if (this->isPlaytesting()) return;
+                ck::logBind("playback-music");
+                // RobTop broke Ctrl+Enter in 2.2, so fall back to the menu
+                // function when the action does nothing
+                if (!this->runAction(ck::Playback, timestamp, "playback-music")) {
+                    EditorUI::onPlayback(nullptr);
+                }
             });
             this->defineKeybind("prev-build-tab", [this](bool repeat, double timestamp) {
                 // not passthrough because this is different from vanilla
@@ -170,10 +108,14 @@ struct $modify(EditorUI) {
                 this->selectBuildTab(t);
             });
             this->defineKeybind("next-layer", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Right, timestamp);
+                if (this->isPlaytesting()) return;
+                ck::logBind("next-layer");
+                this->keyDown(KEY_Right, timestamp);
             });
             this->defineKeybind("prev-layer", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_Left, timestamp);
+                if (this->isPlaytesting()) return;
+                ck::logBind("prev-layer");
+                this->keyDown(KEY_Left, timestamp);
             });
             this->defineKeybind("scroll-up", [this](bool repeat, double timestamp) {
                 this->moveGamelayer({ .0f, 10.f });
@@ -187,72 +129,36 @@ struct $modify(EditorUI) {
             this->defineKeybind("zoom-out", [this](bool repeat, double timestamp) {
                 this->zoomOut(nullptr);
             });
-            this->defineKeybind("move-obj-left", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_A, timestamp);
-            });
-            this->defineKeybind("move-obj-right", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_D, timestamp);
-            });
-            this->defineKeybind("move-obj-up", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_W, timestamp);
-            });
-            this->defineKeybind("move-obj-down", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_S, timestamp);
-            });
-            this->defineKeybind("move-obj-left-small", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_A, timestamp, KeyboardModifier::Shift);
-            });
-            this->defineKeybind("move-obj-right-small", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_D, timestamp, KeyboardModifier::Shift);
-            });
-            this->defineKeybind("move-obj-up-small", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_W, timestamp, KeyboardModifier::Shift);
-            });
-            this->defineKeybind("move-obj-down-small", [this](bool repeat, double timestamp) {
-                this->passThroughKeyDown(KEY_S, timestamp, KeyboardModifier::Shift);
-            });
-            this->defineKeybind("lock-preview", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F1, timestamp);
-            });
-            this->defineKeybind("unlock-preview", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F2, timestamp);
-            });
-            this->defineKeybind("toggle-preview-mode", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F3, timestamp);
-            });
-            this->defineKeybind("toggle-particle-icons", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F4, timestamp);
-            });
-            this->defineKeybind("toggle-editor-hitboxes", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F5, timestamp);
-            });
-            this->defineKeybind("toggle-hide-invisible", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F6, timestamp);
-            });
-            this->defineKeybind("toggle-link-controls", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F7, timestamp);
-            });
-            this->defineKeybind("toggle-trace-in", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F8, timestamp);
-            });
-            this->defineKeybind("toggle-trace-out", [this](double timestamp) {
-                this->passThroughKeyDown(KEY_F9, timestamp);
-            });
+            this->defineEditorAction("move-obj-left", ck::MoveLeft);
+            this->defineEditorAction("move-obj-right", ck::MoveRight);
+            this->defineEditorAction("move-obj-up", ck::MoveUp);
+            this->defineEditorAction("move-obj-down", ck::MoveDown);
+            this->defineEditorAction("move-obj-left-small", ck::MoveLeftSmall);
+            this->defineEditorAction("move-obj-right-small", ck::MoveRightSmall);
+            this->defineEditorAction("move-obj-up-small", ck::MoveUpSmall);
+            this->defineEditorAction("move-obj-down-small", ck::MoveDownSmall);
+            this->defineEditorAction("lock-preview", ck::PreviewLock);
+            this->defineEditorAction("unlock-preview", ck::PreviewUnlock);
+            this->defineEditorAction("toggle-preview-mode", ck::PreviewMode);
+            this->defineEditorAction("toggle-particle-icons", ck::ParticleIcons);
+            this->defineEditorAction("toggle-editor-hitboxes", ck::ShowHitboxes);
+            this->defineEditorAction("toggle-hide-invisible", ck::HideInvisible);
+            this->defineEditorAction("toggle-link-controls", ck::LinkMode);
+            this->defineEditorAction("toggle-trace-in", ck::TraceIn);
+            this->defineEditorAction("toggle-trace-out", ck::TraceOut);
             for (size_t i = 0; i < 10; i += 1) {
-                auto key = static_cast<enumKeyCodes>(KEY_Zero + i);
-                this->defineKeybind(fmt::format("save-editor-position-{}", i), [this, key](double timestamp) {
-                    this->passThroughKeyDown(key, timestamp, KeyboardModifier::Control);
-                });
-                this->defineKeybind(fmt::format("load-editor-position-{}", i), [this, key](double timestamp) {
-                    this->passThroughKeyDown(key, timestamp, KeyboardModifier::Alt);
-                });
+                this->defineEditorAction(fmt::format("save-editor-position-{}", i), ck::SavePos(i));
+                this->defineEditorAction(fmt::format("load-editor-position-{}", i), ck::LoadPos(i));
             }
             this->defineKeybind("pan-editor", [this, lel](bool down, bool repeat, double timestamp) {
                 if (!repeat && lel->m_playbackMode != PlaybackMode::Playing) {
-                    if (down) {
-                        this->keyDown(KEY_Space, timestamp);
-                    } else {
-                        this->keyUp(KEY_Space, timestamp);
+                    ck::logBind("pan-editor");
+                    if (!this->handleAction(ck::Spacebar, down, timestamp)) {
+                        if (down) {
+                            this->keyDown(KEY_Space, timestamp);
+                        } else {
+                            this->keyUp(KEY_Space, timestamp);
+                        }
                     }
                     return ListenerResult::Stop;
                 }
@@ -271,16 +177,47 @@ struct $modify(EditorUI) {
         return EditorUI::moveObjectCall(p0);
     }
 
-    // popups are frequently in use, and we don't want keybinds to interfere with them
+    // GD 2.209 sends key presses as actions, so the old "last keyboard
+    // delegate" check always failed and blocked every bind. Only a text input
+    // or an alert should block editor binds now.
     bool isTopLevel() {
         if (CCIMEDispatcher::sharedDispatcher()->hasDelegate()) return false;
 
-        if (auto handler = static_cast<CCKeyboardHandler*>(CCKeyboardDispatcher::get()->m_pHandlers->lastObject())) {
-            // fix the pointer for comparison
-            return static_cast<CCKeyboardDelegate*>(this) == handler->m_pDelegate;
-        }
+        auto hasEditorPause = [](CCNode* node) {
+            return node != nullptr && node->getChildByType<EditorPauseLayer>(0) != nullptr;
+        };
+        auto scene = CCDirector::get()->getRunningScene();
+        if (hasEditorPause(scene) || hasEditorPause(this) || hasEditorPause(LevelEditorLayer::get())) return false;
+
+        if (scene && scene->getChildByType<FLAlertLayer>(0)) return false;
+        if (this->getChildByType<FLAlertLayer>(0)) return false;
 
         return true;
+    }
+
+    bool isPlaytesting() {
+        auto lel = LevelEditorLayer::get();
+        return lel != nullptr && lel->m_playbackMode == PlaybackMode::Playing;
+    }
+
+    // Run the same action that the game runs for this editor key.
+    bool runAction(int action, double timestamp, char const* bind) {
+        bool handled = this->handleAction(action, true, timestamp);
+        if (!handled) {
+            log::debug("[binds] {}: GD did not handle action {}", bind, action);
+        }
+        return handled;
+    }
+
+    void defineEditorAction(std::string id, int action) {
+        auto name = id;
+        this->defineKeybind(std::move(id), [this, action, name = std::move(name)](double timestamp) {
+            // no editing while the level is running in the editor
+            if (this->isPlaytesting()) return;
+
+            ck::logBind(name);
+            this->runAction(action, timestamp, name.c_str());
+        });
     }
 
     void defineKeybind(std::string id, CopyableFunction<bool(bool, bool, double)> callback) {
@@ -321,46 +258,5 @@ struct $modify(EditorUI) {
                 return ListenerResult::Propagate;
             }
         );
-    }
-
-    void passThroughKeyDown(enumKeyCodes key, double timestamp, KeyboardModifier modifiers = KeyboardModifier::None) {
-        auto d = CCKeyboardDispatcher::get();
-        auto alt = d->m_bAltPressed;
-        auto shift = d->m_bShiftPressed;
-        auto ctrl = d->m_bControlPressed;
-        auto cmd = d->m_bCommandPressed;
-        d->m_bAltPressed = modifiers & KeyboardModifier::Alt;
-        d->m_bShiftPressed = modifiers & KeyboardModifier::Shift;
-        d->m_bControlPressed = modifiers & KeyboardModifier::Control;
-        d->m_bCommandPressed = modifiers & KeyboardModifier::Super;
-
-        // GD 2.209 turns keys into keybind actions before they reach the
-        // editor, so a raw keyDown is not enough anymore: look up the actions
-        // for the vanilla key and dispatch those instead
-        bool handled = false;
-        if (auto manager = GJKeybindManager::sharedState()) {
-            for (int action : manager->actionsForKey(
-                key,
-                static_cast<bool>(modifiers & KeyboardModifier::Control),
-                static_cast<bool>(modifiers & KeyboardModifier::Alt),
-                static_cast<bool>(modifiers & KeyboardModifier::Shift)
-            )) {
-                if (this->handleAction(action, true, timestamp)) {
-                    handled = true;
-                    break;
-                }
-            }
-        }
-
-        // keys that are not part of the keybind system still go through the
-        // old path
-        if (!handled) {
-            this->keyDown(key, timestamp);
-        }
-
-        d->m_bAltPressed = alt;
-        d->m_bShiftPressed = shift;
-        d->m_bControlPressed = ctrl;
-        d->m_bCommandPressed = cmd;
     }
 };
