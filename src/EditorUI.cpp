@@ -33,7 +33,9 @@ struct $modify(EditorUI) {
         if (!EditorUI::init(lel))
             return false;
 
-        Loader::get()->queueInMainThread([this, lel] {
+        // keep the UI alive until the main thread runs this
+        auto self = Ref(this);
+        Loader::get()->queueInMainThread([this, lel, self] {
             this->defineKeybind("move-left-p1", [lel](bool down, bool repeat, double timestamp) {
                 if (!repeat && lel->m_playbackMode == PlaybackMode::Playing) {
                     lel->queueButton(static_cast<int>(PlayerButton::Left), down, false, timestamp);
@@ -85,14 +87,13 @@ struct $modify(EditorUI) {
             this->defineKeybind("playback-music", [this](double timestamp) {
                 if (this->isPlaytesting()) return;
                 ck::logBind("playback-music");
-                // RobTop broke Ctrl+Enter in 2.2, so fall back to the menu
-                // function when the action does nothing
-                if (!this->runAction(ck::Playback, timestamp, "playback-music")) {
-                    EditorUI::onPlayback(nullptr);
-                }
+                // RobTop broke Ctrl+Enter in 2.2, so call the menu function
+                // directly like the old version did
+                EditorUI::onPlayback(nullptr);
             });
             this->defineKeybind("prev-build-tab", [this](bool repeat, double timestamp) {
                 // not passthrough because this is different from vanilla
+                if (!m_tabsArray) return;
                 auto t = m_selectedTab - 1;
                 if (t < 0) {
                     t = m_tabsArray->count() - 1;
@@ -101,6 +102,7 @@ struct $modify(EditorUI) {
             });
             this->defineKeybind("next-build-tab", [this](bool repeat, double timestamp) {
                 // not passthrough because this is different from vanilla
+                if (!m_tabsArray) return;
                 auto t = m_selectedTab + 1;
                 if (t > static_cast<int>(m_tabsArray->count() - 1)) {
                     t = 0;
@@ -201,7 +203,7 @@ struct $modify(EditorUI) {
     }
 
     // Run the same action that the game runs for this editor key.
-    bool runAction(int action, double timestamp, char const* bind) {
+    bool runGameAction(int action, double timestamp, char const* bind) {
         bool handled = this->handleAction(action, true, timestamp);
         if (!handled) {
             log::debug("[binds] {}: GD did not handle action {}", bind, action);
@@ -216,7 +218,7 @@ struct $modify(EditorUI) {
             if (this->isPlaytesting()) return;
 
             ck::logBind(name);
-            this->runAction(action, timestamp, name.c_str());
+            this->runGameAction(action, timestamp, name.c_str());
         });
     }
 

@@ -1,3 +1,9 @@
+## v2.3.2
+- Fix a bind doing nothing when the game ignores its action: the bind now uses the vanilla key instead
+- Fix the editor music keybind (playback) doing nothing
+- Fix a possible crash when the pause menu opens without a scene, or before the editor tabs are ready
+- Jump keeps the game button queue as a fallback, so holding the key still works
+
 ## v2.3.1
 - Fix the keybinds not working on Geometry Dash 2.2091
   - Key presses now run the game's own actions (`UILayer::handleAction` and `EditorUI::handleAction`) instead of replaying raw key events, which 2.2091 ignores

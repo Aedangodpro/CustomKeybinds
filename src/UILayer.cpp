@@ -61,6 +61,7 @@ struct $modify(PauseLayer) {
 
                 // Remove any popups (looking at you, confirm exit)
                 CCScene* active = CCDirector::sharedDirector()->getRunningScene();
+                if (active == nullptr) return ListenerResult::Propagate;
                 if (auto alert = active->getChildByType<FLAlertLayer>(0)) {
                     return ListenerResult::Propagate;
                 }
@@ -129,28 +130,40 @@ struct $modify(UILayer) {
     }
 
     // GD 2.209 runs key presses through handleAction. Call the same function so
-    // a bind does exactly what the game does for the same action.
-    bool runAction(int action, bool down, double timestamp, char const* bind) {
+    // a bind does exactly what the game does for the same action. If the game
+    // does not handle the action, use the old key path so the bind still works.
+    bool runGameAction(
+        int action, enumKeyCodes fallbackKey, bool down, double timestamp,
+        char const* bind, bool quickKeys = false
+    ) {
+        auto gm = GameManager::sharedState();
+        bool oldQuickKeys = gm->getGameVariable("0163");
+        if (quickKeys && !oldQuickKeys) {
+            gm->setGameVariable("0163", true);
+        }
+
         bool handled = this->handleAction(action, down, timestamp);
         if (!handled) {
-            log::debug("[binds] {}: GD did not handle action {}", bind, action);
+            log::debug("[binds] {}: GD did not handle action {}, using the key", bind, action);
+            if (down) {
+                this->keyDown(fallbackKey, timestamp);
+            } else {
+                this->keyUp(fallbackKey, timestamp);
+            }
+        }
+
+        if (quickKeys && !oldQuickKeys) {
+            gm->setGameVariable("0163", false);
         }
         return handled;
     }
 
-    // Some gameplay actions only work with the Quick Keys option on. Turn it
-    // on for the call and put it back, like the old key replay did.
-    bool runActionQuickKeys(int action, bool down, double timestamp, char const* bind) {
-        auto gm = GameManager::sharedState();
-        bool quickKeys = gm->getGameVariable("0163");
-        if (!quickKeys) {
-            gm->setGameVariable("0163", true);
+    // Jump supports holding the key, so keep the old button queue as fallback.
+    void runJumpAction(int action, bool player2, bool down, double timestamp, char const* bind) {
+        if (this->runGameAction(action, KEY_Space, down, timestamp, bind)) return;
+        if (m_gameLayer) {
+            m_gameLayer->queueButton(1, down, player2, timestamp);
         }
-        bool handled = this->runAction(action, down, timestamp, bind);
-        if (!quickKeys) {
-            gm->setGameVariable("0163", false);
-        }
-        return handled;
     }
 
     bool init(GJBaseGameLayer* layer) {
@@ -171,7 +184,7 @@ struct $modify(UILayer) {
                 }*/
 
                 ck::logBind("jump-p1");
-                this->runAction(ck::Player1Jump, down, timestamp, "jump-p1");
+                this->runJumpAction(ck::Player1Jump, false, down, timestamp, "jump-p1");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("jump-p2", [this](bool down, bool repeat, double timestamp) {
@@ -185,7 +198,7 @@ struct $modify(UILayer) {
                 }*/
 
                 ck::logBind("jump-p2");
-                this->runAction(ck::Player2Jump, down, timestamp, "jump-p2");
+                this->runJumpAction(ck::Player2Jump, true, down, timestamp, "jump-p2");
                 return ListenerResult::Stop;
             });
 
@@ -197,7 +210,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("place-checkpoint");
-                this->runAction(ck::PlaceCheckpoint, down, timestamp, "place-checkpoint");
+                this->runGameAction(ck::PlaceCheckpoint, KEY_Z, down, timestamp, "place-checkpoint");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("delete-checkpoint", [this](bool down, bool repeat, double timestamp) {
@@ -205,7 +218,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("delete-checkpoint");
-                this->runAction(ck::DeleteCheckpoint, down, timestamp, "delete-checkpoint");
+                this->runGameAction(ck::DeleteCheckpoint, KEY_X, down, timestamp, "delete-checkpoint");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("pause-level", [this](bool down, bool repeat, double timestamp) {
@@ -221,7 +234,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("restart-level");
-                this->runActionQuickKeys(ck::Retry, down, timestamp, "restart-level");
+                this->runGameAction(ck::Retry, KEY_R, down, timestamp, "restart-level", true);
                 return ListenerResult::Stop;
             });
             this->defineKeybind("full-restart-level", [this](bool down, bool repeat, double timestamp) {
@@ -229,7 +242,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("full-restart-level");
-                this->runActionQuickKeys(ck::FullReset, down, timestamp, "full-restart-level");
+                this->runGameAction(ck::FullReset, KEY_R, down, timestamp, "full-restart-level", true);
                 return ListenerResult::Stop;
             });
             this->defineKeybind("move-left-p1", [this](bool down, bool repeat, double timestamp) {
@@ -237,7 +250,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("move-left-p1");
-                this->runAction(ck::Player1Left, down, timestamp, "move-left-p1");
+                this->runGameAction(ck::Player1Left, KEY_A, down, timestamp, "move-left-p1");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("move-right-p1", [this](bool down, bool repeat, double timestamp) {
@@ -245,7 +258,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("move-right-p1");
-                this->runAction(ck::Player1Right, down, timestamp, "move-right-p1");
+                this->runGameAction(ck::Player1Right, KEY_D, down, timestamp, "move-right-p1");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("move-left-p2", [this](bool down, bool repeat, double timestamp) {
@@ -253,7 +266,7 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("move-left-p2");
-                this->runAction(ck::Player2Left, down, timestamp, "move-left-p2");
+                this->runGameAction(ck::Player2Left, KEY_Left, down, timestamp, "move-left-p2");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("move-right-p2", [this](bool down, bool repeat, double timestamp) {
@@ -261,13 +274,13 @@ struct $modify(UILayer) {
                     return ListenerResult::Propagate;
                 }
                 ck::logBind("move-right-p2");
-                this->runAction(ck::Player2Right, down, timestamp, "move-right-p2");
+                this->runGameAction(ck::Player2Right, KEY_Right, down, timestamp, "move-right-p2");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("toggle-hitboxes", [this](bool down, bool repeat, double timestamp) {
                 if (!repeat && down && this->isCurrentPlayLayer() && !this->isPaused()) {
                     ck::logBind("toggle-hitboxes");
-                    this->runActionQuickKeys(ck::TogglePracticeHitboxes, true, timestamp, "toggle-hitboxes");
+                    this->runGameAction(ck::TogglePracticeHitboxes, KEY_P, true, timestamp, "toggle-hitboxes", true);
                     return ListenerResult::Stop;
                 }
                 return ListenerResult::Propagate;
