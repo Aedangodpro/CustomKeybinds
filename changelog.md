@@ -1,5 +1,8 @@
 ## v2.3.2
 - Fix a bind doing nothing when the game ignores its action: the bind now uses the vanilla key instead
+- Give editor binds the same vanilla-key fallback as gameplay binds
+- Take every action number from Geode's 2.2091 action list (`GJActionID`), so a bind cannot use a wrong number
+- Remove the per-press debug check from the key handlers so a key press does no extra work on mobile
 - Fix the editor music keybind (playback) doing nothing
 - Fix a possible crash when the pause menu opens without a scene, or before the editor tabs are ready
 - Jump keeps the game button queue as a fallback, so holding the key still works

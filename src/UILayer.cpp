@@ -65,7 +65,6 @@ struct $modify(PauseLayer) {
                 if (auto alert = active->getChildByType<FLAlertLayer>(0)) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("unpause-level");
                 this->onResume(nullptr);
 
                 return ListenerResult::Stop;
@@ -78,7 +77,6 @@ struct $modify(PauseLayer) {
                 auto ref = Ref(this);
 
                 if (!repeat && down) {
-                    ck::logBind("exit-level");
                     this->onQuit(nullptr);
                     return ListenerResult::Stop;
                 }
@@ -92,7 +90,6 @@ struct $modify(PauseLayer) {
                 auto ref = Ref(this);
 
                 if (!repeat && down) {
-                    ck::logBind("practice-level");
                     if(PlayLayer::get() && PlayLayer::get()->m_isPracticeMode) {
                         this->onNormalMode(nullptr);
                     } else {
@@ -183,7 +180,6 @@ struct $modify(UILayer) {
                     return ListenerResult::Stop;
                 }*/
 
-                ck::logBind("jump-p1");
                 this->runJumpAction(ck::Player1Jump, false, down, timestamp, "jump-p1");
                 return ListenerResult::Stop;
             });
@@ -197,7 +193,6 @@ struct $modify(UILayer) {
                     return ListenerResult::Stop;
                 }*/
 
-                ck::logBind("jump-p2");
                 this->runJumpAction(ck::Player2Jump, true, down, timestamp, "jump-p2");
                 return ListenerResult::Stop;
             });
@@ -209,7 +204,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("place-checkpoint");
                 this->runGameAction(ck::PlaceCheckpoint, KEY_Z, down, timestamp, "place-checkpoint");
                 return ListenerResult::Stop;
             });
@@ -217,13 +211,11 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("delete-checkpoint");
                 this->runGameAction(ck::DeleteCheckpoint, KEY_X, down, timestamp, "delete-checkpoint");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("pause-level", [this](bool down, bool repeat, double timestamp) {
                 if (!repeat && down && this->isCurrentPlayLayer() && !this->isPaused()) {
-                    ck::logBind("pause-level");
                     PlayLayer::get()->pauseGame(true);
                     return ListenerResult::Stop;
                 }
@@ -233,7 +225,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused() || !this->isCurrentPlayLayer()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("restart-level");
                 this->runGameAction(ck::Retry, KEY_R, down, timestamp, "restart-level", true);
                 return ListenerResult::Stop;
             });
@@ -241,7 +232,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused() || !this->isCurrentPlayLayer()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("full-restart-level");
                 this->runGameAction(ck::FullReset, KEY_R, down, timestamp, "full-restart-level", true);
                 return ListenerResult::Stop;
             });
@@ -249,7 +239,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("move-left-p1");
                 this->runGameAction(ck::Player1Left, KEY_A, down, timestamp, "move-left-p1");
                 return ListenerResult::Stop;
             });
@@ -257,7 +246,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("move-right-p1");
                 this->runGameAction(ck::Player1Right, KEY_D, down, timestamp, "move-right-p1");
                 return ListenerResult::Stop;
             });
@@ -265,7 +253,6 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("move-left-p2");
                 this->runGameAction(ck::Player2Left, KEY_Left, down, timestamp, "move-left-p2");
                 return ListenerResult::Stop;
             });
@@ -273,13 +260,11 @@ struct $modify(UILayer) {
                 if (repeat || this->isPaused()) {
                     return ListenerResult::Propagate;
                 }
-                ck::logBind("move-right-p2");
                 this->runGameAction(ck::Player2Right, KEY_Right, down, timestamp, "move-right-p2");
                 return ListenerResult::Stop;
             });
             this->defineKeybind("toggle-hitboxes", [this](bool down, bool repeat, double timestamp) {
                 if (!repeat && down && this->isCurrentPlayLayer() && !this->isPaused()) {
-                    ck::logBind("toggle-hitboxes");
                     this->runGameAction(ck::TogglePracticeHitboxes, KEY_P, true, timestamp, "toggle-hitboxes", true);
                     return ListenerResult::Stop;
                 }

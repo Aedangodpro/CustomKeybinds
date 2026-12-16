@@ -1,4 +1,5 @@
 #include <Geode/binding/FLAlertLayer.hpp>
+#include <Geode/binding/GJKeybindManager.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/EditorPauseLayer.hpp>
@@ -18,7 +19,6 @@ struct $modify(EditorPauseLayer) {
                 // fix for spacebar crash on mac (robtop use after free)
                 auto ref = Ref(this);
                 if (!repeat && down) {
-                    ck::logBind("unpause-level");
                     this->onResume(nullptr);
                     return ListenerResult::Stop;
                 }
@@ -64,29 +64,28 @@ struct $modify(EditorUI) {
                 }
                 return ListenerResult::Propagate;
             });
-            this->defineEditorAction("build-mode", ck::CreateMode);
-            this->defineEditorAction("edit-mode", ck::EditMode);
-            this->defineEditorAction("delete-mode", ck::DeleteMode);
-            this->defineEditorAction("rotate-ccw", ck::RotateCCW);
-            this->defineEditorAction("rotate-cw", ck::RotateCW);
-            this->defineEditorAction("flip-x", ck::FlipX);
-            this->defineEditorAction("flip-y", ck::FlipY);
-            this->defineEditorAction("delete", ck::DeleteSelected);
-            this->defineEditorAction("undo", ck::Undo);
-            this->defineEditorAction("redo", ck::Redo);
-            this->defineEditorAction("deselect-all", ck::DeselectAll);
-            this->defineEditorAction("copy", ck::Copy);
-            this->defineEditorAction("paste", ck::Paste);
-            this->defineEditorAction("copy-paste", ck::Duplicate);
-            this->defineEditorAction("toggle-rotate", ck::Rotate);
-            this->defineEditorAction("toggle-transform", ck::Transform);
-            this->defineEditorAction("toggle-free-move", ck::FreeMove);
-            this->defineEditorAction("toggle-swipe", ck::Swipe);
-            this->defineEditorAction("toggle-snap", ck::Snap);
-            this->defineEditorAction("playtest", ck::Playtest);
+            this->defineEditorAction("build-mode", ck::CreateMode, KEY_One);
+            this->defineEditorAction("edit-mode", ck::EditMode, KEY_Two);
+            this->defineEditorAction("delete-mode", ck::DeleteMode, KEY_Three);
+            this->defineEditorAction("rotate-ccw", ck::RotateCCW, KEY_Q);
+            this->defineEditorAction("rotate-cw", ck::RotateCW, KEY_E);
+            this->defineEditorAction("flip-x", ck::FlipX, KEY_Q, KeyboardModifier::Alt);
+            this->defineEditorAction("flip-y", ck::FlipY, KEY_E, KeyboardModifier::Alt);
+            this->defineEditorAction("delete", ck::DeleteSelected, KEY_Delete);
+            this->defineEditorAction("undo", ck::Undo, KEY_Z, KeyboardModifier::Control);
+            this->defineEditorAction("redo", ck::Redo, KEY_Z, KeyboardModifier::Control | KeyboardModifier::Shift);
+            this->defineEditorAction("deselect-all", ck::DeselectAll, KEY_D, KeyboardModifier::Alt);
+            this->defineEditorAction("copy", ck::Copy, KEY_C, KeyboardModifier::Control);
+            this->defineEditorAction("paste", ck::Paste, KEY_V, KeyboardModifier::Control);
+            this->defineEditorAction("copy-paste", ck::Duplicate, KEY_D, KeyboardModifier::Control);
+            this->defineEditorAction("toggle-rotate", ck::Rotate, KEY_R);
+            this->defineEditorAction("toggle-transform", ck::Transform, KEY_T, KeyboardModifier::Control);
+            this->defineEditorAction("toggle-free-move", ck::FreeMove, KEY_F);
+            this->defineEditorAction("toggle-swipe", ck::Swipe, KEY_T);
+            this->defineEditorAction("toggle-snap", ck::Snap, KEY_G);
+            this->defineEditorAction("playtest", ck::Playtest, KEY_Enter);
             this->defineKeybind("playback-music", [this](double timestamp) {
                 if (this->isPlaytesting()) return;
-                ck::logBind("playback-music");
                 // RobTop broke Ctrl+Enter in 2.2, so call the menu function
                 // directly like the old version did
                 EditorUI::onPlayback(nullptr);
@@ -109,16 +108,8 @@ struct $modify(EditorUI) {
                 }
                 this->selectBuildTab(t);
             });
-            this->defineKeybind("next-layer", [this](bool repeat, double timestamp) {
-                if (this->isPlaytesting()) return;
-                ck::logBind("next-layer");
-                this->keyDown(KEY_Right, timestamp);
-            });
-            this->defineKeybind("prev-layer", [this](bool repeat, double timestamp) {
-                if (this->isPlaytesting()) return;
-                ck::logBind("prev-layer");
-                this->keyDown(KEY_Left, timestamp);
-            });
+            this->defineEditorAction("next-layer", ck::GroupUp, KEY_Right);
+            this->defineEditorAction("prev-layer", ck::GroupDown, KEY_Left);
             this->defineKeybind("scroll-up", [this](bool repeat, double timestamp) {
                 this->moveGamelayer({ .0f, 10.f });
             });
@@ -131,30 +122,30 @@ struct $modify(EditorUI) {
             this->defineKeybind("zoom-out", [this](bool repeat, double timestamp) {
                 this->zoomOut(nullptr);
             });
-            this->defineEditorAction("move-obj-left", ck::MoveLeft);
-            this->defineEditorAction("move-obj-right", ck::MoveRight);
-            this->defineEditorAction("move-obj-up", ck::MoveUp);
-            this->defineEditorAction("move-obj-down", ck::MoveDown);
-            this->defineEditorAction("move-obj-left-small", ck::MoveLeftSmall);
-            this->defineEditorAction("move-obj-right-small", ck::MoveRightSmall);
-            this->defineEditorAction("move-obj-up-small", ck::MoveUpSmall);
-            this->defineEditorAction("move-obj-down-small", ck::MoveDownSmall);
-            this->defineEditorAction("lock-preview", ck::PreviewLock);
-            this->defineEditorAction("unlock-preview", ck::PreviewUnlock);
-            this->defineEditorAction("toggle-preview-mode", ck::PreviewMode);
-            this->defineEditorAction("toggle-particle-icons", ck::ParticleIcons);
-            this->defineEditorAction("toggle-editor-hitboxes", ck::ShowHitboxes);
-            this->defineEditorAction("toggle-hide-invisible", ck::HideInvisible);
-            this->defineEditorAction("toggle-link-controls", ck::LinkMode);
-            this->defineEditorAction("toggle-trace-in", ck::TraceIn);
-            this->defineEditorAction("toggle-trace-out", ck::TraceOut);
+            this->defineEditorAction("move-obj-left", ck::MoveLeft, KEY_A);
+            this->defineEditorAction("move-obj-right", ck::MoveRight, KEY_D);
+            this->defineEditorAction("move-obj-up", ck::MoveUp, KEY_W);
+            this->defineEditorAction("move-obj-down", ck::MoveDown, KEY_S);
+            this->defineEditorAction("move-obj-left-small", ck::MoveLeftSmall, KEY_A, KeyboardModifier::Shift);
+            this->defineEditorAction("move-obj-right-small", ck::MoveRightSmall, KEY_D, KeyboardModifier::Shift);
+            this->defineEditorAction("move-obj-up-small", ck::MoveUpSmall, KEY_W, KeyboardModifier::Shift);
+            this->defineEditorAction("move-obj-down-small", ck::MoveDownSmall, KEY_S, KeyboardModifier::Shift);
+            this->defineEditorAction("lock-preview", ck::PreviewLock, KEY_F1);
+            this->defineEditorAction("unlock-preview", ck::PreviewUnlock, KEY_F2);
+            this->defineEditorAction("toggle-preview-mode", ck::PreviewMode, KEY_F3);
+            this->defineEditorAction("toggle-particle-icons", ck::ParticleIcons, KEY_F4);
+            this->defineEditorAction("toggle-editor-hitboxes", ck::ShowHitboxes, KEY_F5);
+            this->defineEditorAction("toggle-hide-invisible", ck::HideInvisible, KEY_F6);
+            this->defineEditorAction("toggle-link-controls", ck::LinkMode, KEY_F7);
+            this->defineEditorAction("toggle-trace-in", ck::TraceIn, KEY_F8);
+            this->defineEditorAction("toggle-trace-out", ck::TraceOut, KEY_F9);
             for (size_t i = 0; i < 10; i += 1) {
-                this->defineEditorAction(fmt::format("save-editor-position-{}", i), ck::SavePos(i));
-                this->defineEditorAction(fmt::format("load-editor-position-{}", i), ck::LoadPos(i));
+                auto key = static_cast<enumKeyCodes>(KEY_Zero + i);
+                this->defineEditorAction(fmt::format("save-editor-position-{}", i), ck::SavePos(i), key, KeyboardModifier::Control);
+                this->defineEditorAction(fmt::format("load-editor-position-{}", i), ck::LoadPos(i), key, KeyboardModifier::Alt);
             }
             this->defineKeybind("pan-editor", [this, lel](bool down, bool repeat, double timestamp) {
                 if (!repeat && lel->m_playbackMode != PlaybackMode::Playing) {
-                    ck::logBind("pan-editor");
                     if (!this->handleAction(ck::Spacebar, down, timestamp)) {
                         if (down) {
                             this->keyDown(KEY_Space, timestamp);
@@ -202,23 +193,64 @@ struct $modify(EditorUI) {
         return lel != nullptr && lel->m_playbackMode == PlaybackMode::Playing;
     }
 
-    // Run the same action that the game runs for this editor key.
-    bool runGameAction(int action, double timestamp, char const* bind) {
+    // In 2.209 the editor gets shortcuts from handleAction, not keyDown. First
+    // run the action(s) the game itself uses for the vanilla key. If none
+    // works, pass the key to EditorUI::keyDown with the vanilla modifiers.
+    void runFallbackKey(enumKeyCodes key, double timestamp, KeyboardModifier modifiers) {
+        bool ctrl = modifiers & KeyboardModifier::Control;
+        bool alt = modifiers & KeyboardModifier::Alt;
+        bool shift = modifiers & KeyboardModifier::Shift;
+
+        if (auto keybinds = GJKeybindManager::sharedState()) {
+            for (int action : keybinds->actionsForKey(key, ctrl, alt, shift)) {
+                if (this->handleAction(action, true, timestamp)) {
+                    return;
+                }
+            }
+        }
+
+        auto dispatcher = CCKeyboardDispatcher::get();
+        if (!dispatcher) return;
+
+        auto oldAlt = dispatcher->m_bAltPressed;
+        auto oldShift = dispatcher->m_bShiftPressed;
+        auto oldCtrl = dispatcher->m_bControlPressed;
+        auto oldCmd = dispatcher->m_bCommandPressed;
+        dispatcher->m_bAltPressed = alt;
+        dispatcher->m_bShiftPressed = shift;
+        dispatcher->m_bControlPressed = ctrl;
+        dispatcher->m_bCommandPressed = modifiers & KeyboardModifier::Super;
+        this->keyDown(key, timestamp);
+        dispatcher->m_bAltPressed = oldAlt;
+        dispatcher->m_bShiftPressed = oldShift;
+        dispatcher->m_bControlPressed = oldCtrl;
+        dispatcher->m_bCommandPressed = oldCmd;
+    }
+
+    // Run the same action that the game runs for this editor key. If the game
+    // ignores the action, use the vanilla key so the bind still works.
+    bool runEditorAction(
+        int action, enumKeyCodes fallbackKey, double timestamp, char const* bind,
+        KeyboardModifier modifiers = KeyboardModifier::None
+    ) {
         bool handled = this->handleAction(action, true, timestamp);
         if (!handled) {
-            log::debug("[binds] {}: GD did not handle action {}", bind, action);
+            log::debug("[binds] {}: GD did not handle action {}, using the key", bind, action);
+            this->runFallbackKey(fallbackKey, timestamp, modifiers);
         }
         return handled;
     }
 
-    void defineEditorAction(std::string id, int action) {
+    void defineEditorAction(
+        std::string id, int action, enumKeyCodes fallbackKey,
+        KeyboardModifier modifiers = KeyboardModifier::None
+    ) {
         auto name = id;
-        this->defineKeybind(std::move(id), [this, action, name = std::move(name)](double timestamp) {
+        this->defineKeybind(std::move(id), [this, action, fallbackKey, modifiers, name = std::move(name)](double timestamp) {
             // no editing while the level is running in the editor
             if (this->isPlaytesting()) return;
 
-            ck::logBind(name);
-            this->runGameAction(action, timestamp, name.c_str());
+            this->runEditorAction(action, fallbackKey, timestamp, name.c_str(), modifiers);
         });
     }
 
