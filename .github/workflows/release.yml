@@ -3,6 +3,8 @@ name: Release Geode Mod
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "freebuff/c1a434bb982ef918cf3929a5"
     tags:
       - "v*"
 
